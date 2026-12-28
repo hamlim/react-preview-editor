@@ -48,6 +48,21 @@ render(<App />);`}
 )
 ```
 
+## Preview errors
+
+If transforming, evaluating, or rendering the code throws, `Preview` displays the error in a
+`<pre>` and keeps the editor usable. Editing the code or changing the provider's `code`,
+`scope`, or `transformCode` retries the preview.
+
+To customize the message, pass `renderFallback` to `Provider`. It receives the thrown value.
+
+```jsx
+<Provider code={code} renderFallback={error => <p role="alert">{String(error)}</p>}>
+  <Preview />
+  <Editor />
+</Provider>
+```
+
 ## Advanced Usage
 
 `react-preview-editor` also exposes `useEditor` and `usePreview` hooks to build custom Editor and
