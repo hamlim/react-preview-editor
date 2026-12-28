@@ -81,15 +81,16 @@ export function Provider({ code, transformCode, scope, renderFallback, children 
     dispatch({ type: TYPES.RESET, payload: code })
   }
 
+  const mergedScope = useMemo(() => ({ ...defaultScope, ...scope }), [scope])
   const ctx = useMemo(
     () => ({
       ...state,
-      scope: { ...defaultScope, ...scope },
+      scope: mergedScope,
       dispatch,
       transformCode,
       renderFallback,
     }),
-    [state, scope, transformCode, renderFallback],
+    [state, mergedScope, transformCode, renderFallback],
   )
   return <codeContext.Provider value={ctx}>{children}</codeContext.Provider>
 }
@@ -149,10 +150,12 @@ function PreviewContent({ children }) {
 }
 
 export function Preview({ children = null, ...props }) {
-  const context = useContext(codeContext)
+  const { code, scope, transformCode, renderFallback } = useContext(codeContext)
+  // Retry only when the inputs to usePreview's evaluation effect change.
+  const resetKey = useMemo(() => ({ code, scope, transformCode }), [code, scope, transformCode])
   return (
     <div {...props} data-react-preview-editor="preview">
-      <PreviewErrorBoundary resetKey={context} renderFallback={context.renderFallback}>
+      <PreviewErrorBoundary resetKey={resetKey} renderFallback={renderFallback}>
         <PreviewContent>{children}</PreviewContent>
       </PreviewErrorBoundary>
     </div>

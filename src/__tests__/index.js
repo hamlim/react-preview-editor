@@ -143,6 +143,55 @@ describe('Preview error recovery', () => {
     expect(preview.textContent).toBe('fixed')
   })
 
+  test('keeps live component state when an inline renderFallback changes', () => {
+    const code = `
+      function Counter() {
+        const [count, setCount] = useState(0)
+        return React.createElement('button', { onClick: () => setCount(count + 1) }, count)
+      }
+      render(React.createElement(Counter))
+    `
+    const transformCode = jest.fn(source => source)
+    const view = () => (
+      <Provider code={code} transformCode={transformCode} renderFallback={error => error.message}>
+        <Preview />
+      </Provider>
+    )
+    const { container, rerender } = render(view())
+    const button = container.querySelector('button')
+    fireEvent.click(button)
+    fireEvent.click(button)
+    expect(button.textContent).toBe('2')
+    rerender(view())
+    expect(container.querySelector('button').textContent).toBe('2')
+    expect(transformCode).toHaveBeenCalledTimes(1)
+  })
+
+  test('updates an inline renderFallback without retrying a failed preview', () => {
+    const Broken = jest.fn(() => {
+      throw new Error('broken')
+    })
+    const scope = { Broken }
+    const transformCode = jest.fn(source => source)
+    const view = label => (
+      <Provider
+        code="render(React.createElement(Broken))"
+        scope={scope}
+        transformCode={transformCode}
+        renderFallback={error => <em>{label} {error.message}</em>}
+      >
+        <Preview />
+      </Provider>
+    )
+    const { container, rerender } = render(view('before'))
+    expect(container.textContent).toBe('before broken')
+    Broken.mockClear()
+    rerender(view('after'))
+    expect(container.textContent).toBe('after broken')
+    expect(transformCode).toHaveBeenCalledTimes(1)
+    expect(Broken).not.toHaveBeenCalled()
+  })
+
   test('keeps edits and preview props across unrelated parent renders', () => {
     const transformCode = jest.fn(code => code)
     const view = className => (
